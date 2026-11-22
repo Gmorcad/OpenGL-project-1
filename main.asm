@@ -21,11 +21,20 @@ GL_FLOAT equ 0x1406
 GL_TRIANGLES equ 0x0004
 GL_COLOR_BUFFER_BIT equ 0x4000
 
+struc GameObject
+    .angle: resd 1
+    .scale: resd 1
+    .x: resd 1
+    .y: resd 1
+    .matrix resq 1
+endstruc
+
 section .data
     window_title db "Triangle 243", 0
 
     one dd 1.0
     neg_one dd -1.0
+    half dd 0.5
 
     clear_red dd 0.1
     clear_green dd 0.2
@@ -164,8 +173,8 @@ section .bss
     frame_scale resd 1
 
     model_location resd 1
-    model_matrix resd 9
-    model_matrix_2 resd 9
+    ;model_matrix resd 9
+    ;model_matrix_2 resd 9
 
     sin_value resd 1
     cos_value resd 1
@@ -180,6 +189,11 @@ section .bss
     local_sin resd 1
     local_cos resd 1
 
+    triangle1 resb GameObject_size
+    triangle2 resb GameObject_size
+    ;align 16
+    model_matrix resd 9
+    model_matrix_2 resd 9
 
 section .text
     global main
@@ -563,6 +577,13 @@ shader_check_done:
     call glfwGetTime
     movsd [rel previous_time], xmm0
 
+    ; MARK: INIT: GameObject
+    lea rax, [rel model_matrix]
+    mov [rel triangle1 + GameObject.matrix], rax
+
+    lea rax, [rel model_matrix_2]
+    mov [rel triangle2 + GameObject.matrix], rax
+
     jmp loop
 
 .createProgramFail:
@@ -627,52 +648,114 @@ loop:
     ; matrix.asm
     ; generate model matrix TEST FUNCTION
     ; MARK: CONTINUE HERE
-    movss xmm0, [rel angle_value]
-    movss xmm1, [rel scale_value]
-    movss xmm2, [rel x_position]
-    movss xmm3, [rel y_position]
+    ; movss xmm0, [rel angle_value]
+    ; movss xmm1, [rel scale_value]
+    ; movss xmm2, [rel x_position]
+    ; movss xmm3, [rel y_position]
 
-    lea rax, [rel model_matrix]
-    mov [rsp+32], rax
+    ; lea rax, [rel model_matrix]
+    ; mov [rsp+32], rax
 
-    call generate_model_matrix
+    ; call generate_model_matrix
 
-    ; void glUniformMatrix3fv(GLint location, GLsizei count, GLboolean transpose, const GLfloat *value)
-    mov ecx, [rel model_location]
-    mov edx, 1
-    xor r8d, r8d
-    lea r9, [rel model_matrix]
-    call [rel ptr_glUniformMatrix3fv]
+    ; ; void glUniformMatrix3fv(GLint location, GLsizei count, GLboolean transpose, const GLfloat *value)
+    ; mov ecx, [rel model_location]
+    ; mov edx, 1
+    ; xor r8d, r8d
+    ; lea r9, [rel model_matrix]
+    ; call [rel ptr_glUniformMatrix3fv]
 
-    ; void glDrawArrays(GLenum mode, GLint first, GLsizei count)
-    mov ecx, GL_TRIANGLES
-    xor edx, edx ; start at vertex index 0
-    mov r8d, 3 ; process 3 vertices
-    call [rel ptr_glDrawArrays]
+    ; ; void glDrawArrays(GLenum mode, GLint first, GLsizei count)
+    ; mov ecx, GL_TRIANGLES
+    ; xor edx, edx ; start at vertex index 0
+    ; mov r8d, 3 ; process 3 vertices
+    ; call [rel ptr_glDrawArrays]
 
     ; 2nd triangle
     movss xmm0, [rel angle_value_2]
-    movss xmm1, [rel scale_value_2]
-    movss xmm2, [rel x_position_2]
-    movss xmm3, [rel y_position_2]
+    movss [rel triangle2 + GameObject.angle], xmm0
 
+    movss xmm1, [rel scale_value_2]
+    movss [rel triangle2 + GameObject.scale], xmm1
+    
+    movss xmm2, [rel x_position_2]
+    movss [rel triangle2 + GameObject.x], xmm2
+    
+    movss xmm3, [rel y_position_2]
+    movss [rel triangle2 + GameObject.y], xmm3
+    
     lea rax, [rel model_matrix_2]
+    mov [rel triangle2 + GameObject.matrix], rax
+
+    lea rcx, [rel triangle2]
+    call .update_object
+
+    ; mov ecx, [rel model_location]
+    ; mov edx, 1
+    ; xor r8d, r8d
+    ; lea r9, [rel model_matrix_2]
+    ; call [rel ptr_glUniformMatrix3fv]
+
+    ; mov ecx, GL_TRIANGLES
+    ; xor edx, edx 
+    ; mov r8d, 3 
+    ; call [rel ptr_glDrawArrays]
+
+
+    ; MARK: struc test 
+    ; INITIAILISE at top of the script later?
+    ; movss xmm0, [rel one]
+    ; movss [rel triangle1 + GameObject.scale], xmm0
+
+    ; movss xmm0, [rel half]
+    ; movss [rel triangle2 + GameObject.scale], xmm1
+
+    ; lea rax, [rel model_matrix]
+    ; mov [rel triangle1 + GameObject.matrix], rax
+
+    ; lea rax, [rel model_matrix_2]
+    ; mov [rel triangle2 + GameObject.matrix], rax
+
+    jmp .check_a_key
+
+.update_object:
+    sub rsp, 56 ;?
+
+    mov [rsp+40], rcx
+
+    movss xmm0, [rcx + GameObject.angle]
+    movss xmm1, [rcx + GameObject.scale]
+    movss xmm2, [rcx + GameObject.x]
+    movss xmm3, [rcx + GameObject.y]
+
+    mov rax, [rcx + GameObject.matrix]
     mov [rsp+32], rax
 
     call generate_model_matrix
+    call .draw_object
 
+    add rsp, 56
+    ret
+
+.draw_object:
+    sub rsp, 40
+
+    ; void glUniformMatrix3fv(GLint location, GLsizei count, GLboolean transpose, const GLfloat *value)
+    mov rax, rcx ; rcx MUST contain GameObject*
     mov ecx, [rel model_location]
     mov edx, 1
     xor r8d, r8d
-    lea r9, [rel model_matrix_2]
+    mov r9, [rax + GameObject.matrix]
     call [rel ptr_glUniformMatrix3fv]
 
+    ; void glDrawArrays(GLenum mode, GLint first, GLsizei count)
     mov ecx, GL_TRIANGLES
     xor edx, edx 
     mov r8d, 3 
     call [rel ptr_glDrawArrays]
 
-    jmp .check_a_key
+    add rsp, 40
+    ret
 
 .check_a_key:
     ; int glfwGetKey(GLFWwindow *window, int key). Returns 1 if held down
