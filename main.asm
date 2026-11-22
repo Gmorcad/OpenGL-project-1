@@ -170,6 +170,17 @@ section .bss
     sin_value resd 1
     cos_value resd 1
 
+    ; Generate model matrix function parameters
+    ; generate_model_matrix(angle, scale, x, y, matrix_address)
+    local_angle resd 1
+    local_scale resd 1
+    local_x resd 1
+    local_y resd 1
+    local_matrix_ptr resq 1
+    local_sin resd 1
+    local_cos resd 1
+
+
 section .text
     global main
 
@@ -196,6 +207,8 @@ section .text
 
     extern sinf
     extern cosf
+
+    extern generate_model_matrix
 
 main:
     sub rsp, 40
@@ -586,7 +599,7 @@ loop:
     call glfwGetTime
 
     ; Calculate time difference
-    ; for A, D:
+    ; for W, A, S, D:
     movsd xmm1, xmm0
     subsd xmm1, [rel previous_time]
     movsd [rel delta_time], xmm1
@@ -594,9 +607,6 @@ loop:
     cvtsd2ss xmm0, [rel delta_time]
     mulss xmm0, [rel move_speed]
     movss [rel frame_movement], xmm0
-
-    ; for W, S:
-
 
     ; for Q, E:
     cvtsd2ss xmm0, [rel delta_time] ; Is this needed?
@@ -613,46 +623,19 @@ loop:
     ; movq rdx, xmm1
     ; call printf
 
-    ; Transformation matrix
-    ; Write in column order
-    ; MIGHT HAVE TO SHIFT THIS BELOW THE KEYBIND FUNCTIONS
-    ; s cos x  -s sin x  tx
-    ; s sin x  s cos x   0
-    ;    0        0      1
+    ; generate_model_matrix(angle, scale, x, y, matrix_address) 
+    ; matrix.asm
+    ; generate model matrix TEST FUNCTION
+    ; MARK: CONTINUE HERE
     movss xmm0, [rel angle_value]
-    call sinf
-    movss [rel sin_value], xmm0
-
-    movss xmm0, [rel angle_value]
-    call cosf
-    movss [rel cos_value], xmm0
-
-    movss xmm0, [rel scale_value]
-    mulss xmm0, [rel cos_value]
     movss xmm1, [rel scale_value]
-    mulss xmm1, [rel sin_value]
-    xorps xmm2, xmm2
-    movss [rel model_matrix + 0], xmm0
-    movss [rel model_matrix + 4], xmm1
-    movss [rel model_matrix + 8], xmm2
+    movss xmm2, [rel x_position]
+    movss xmm3, [rel y_position]
 
-    movss xmm0, [rel scale_value]
-    mulss xmm0, [rel sin_value]
-    movss xmm1, [rel neg_one]
-    mulss xmm0, xmm1
-    movss xmm1, [rel scale_value]
-    mulss xmm1, [rel cos_value]
-    xorps xmm2, xmm2
-    movss [rel model_matrix + 12], xmm0
-    movss [rel model_matrix + 16], xmm1
-    movss [rel model_matrix + 20], xmm2
+    lea rax, [rel model_matrix]
+    mov [rsp+32], rax
 
-    movss xmm0, [rel x_position]
-    movss xmm1, [rel y_position]
-    movss xmm2, [rel one]
-    movss [rel model_matrix + 24], xmm0
-    movss [rel model_matrix + 28], xmm1
-    movss [rel model_matrix + 32], xmm2
+    call generate_model_matrix
 
     ; void glUniformMatrix3fv(GLint location, GLsizei count, GLboolean transpose, const GLfloat *value)
     mov ecx, [rel model_location]
@@ -667,41 +650,16 @@ loop:
     mov r8d, 3 ; process 3 vertices
     call [rel ptr_glDrawArrays]
 
-    ; 2nd Triangle
+    ; 2nd triangle
     movss xmm0, [rel angle_value_2]
-    call sinf
-    movss [rel sin_value], xmm0
-
-    movss xmm0, [rel angle_value_2]
-    call cosf
-    movss [rel cos_value], xmm0
-
-    movss xmm0, [rel scale_value_2]
-    mulss xmm0, [rel cos_value]
     movss xmm1, [rel scale_value_2]
-    mulss xmm1, [rel sin_value]
-    xorps xmm2, xmm2
-    movss [rel model_matrix_2 + 0], xmm0
-    movss [rel model_matrix_2 + 4], xmm1
-    movss [rel model_matrix_2 + 8], xmm2
+    movss xmm2, [rel x_position_2]
+    movss xmm3, [rel y_position_2]
 
-    movss xmm0, [rel scale_value_2]
-    mulss xmm0, [rel sin_value]
-    movss xmm1, [rel neg_one]
-    mulss xmm0, xmm1
-    movss xmm1, [rel scale_value_2]
-    mulss xmm1, [rel cos_value]
-    xorps xmm2, xmm2
-    movss [rel model_matrix_2 + 12], xmm0
-    movss [rel model_matrix_2 + 16], xmm1
-    movss [rel model_matrix_2 + 20], xmm2
+    lea rax, [rel model_matrix_2]
+    mov [rsp+32], rax
 
-    movss xmm0, [rel x_position_2]
-    movss xmm1, [rel y_position_2]
-    movss xmm2, [rel one]
-    movss [rel model_matrix_2 + 24], xmm0
-    movss [rel model_matrix_2 + 28], xmm1
-    movss [rel model_matrix_2 + 32], xmm2
+    call generate_model_matrix
 
     mov ecx, [rel model_location]
     mov edx, 1
@@ -710,8 +668,8 @@ loop:
     call [rel ptr_glUniformMatrix3fv]
 
     mov ecx, GL_TRIANGLES
-    xor edx, edx
-    mov r8d, 3
+    xor edx, edx 
+    mov r8d, 3 
     call [rel ptr_glDrawArrays]
 
     jmp .check_a_key
