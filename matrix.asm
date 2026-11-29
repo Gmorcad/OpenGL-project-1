@@ -1,3 +1,5 @@
+default rel
+
 section .data
     one dd 1.0
     neg_one dd -1.0
@@ -53,7 +55,7 @@ generate_model_matrix:
 
     movss xmm0, [rsp+36]
     mulss xmm0, [rsp+56]
-    movss xmm1, [rel neg_one]
+    movss xmm1, [neg_one]
     mulss xmm0, xmm1
     movss xmm1, [rsp+36]
     mulss xmm1, [rsp+60]
@@ -64,7 +66,7 @@ generate_model_matrix:
 
     movss xmm0, [rsp+40]
     movss xmm1, [rsp+44]
-    movss xmm2, [rel one]
+    movss xmm2, [one]
     movss [rax + 24], xmm0
     movss [rax + 28], xmm1
     movss [rax + 32], xmm2

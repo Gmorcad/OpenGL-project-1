@@ -99,3 +99,285 @@
     ; xor edx, edx
     ; mov r8d, 3
     ; call [rel ptr_glDrawArrays]
+
+
+lea rcx, [rel name_glGenVertexArrays]
+    call glfwGetProcAddress ;returned function address stored in rax
+    test rax, rax
+    jz func_load_failed
+    mov [rel ptr_glGenVertexArrays], rax
+
+    ; load all functions, because GLAD was not used
+    lea rcx, [rel name_glCreateShader]
+    call glfwGetProcAddress
+    test rax, rax
+    jz func_load_failed
+    mov [rel ptr_glCreateShader], rax
+
+    lea rcx, [rel name_glShaderSource]
+    call glfwGetProcAddress
+    test rax, rax
+    jz func_load_failed
+    mov [rel ptr_glShaderSource], rax
+
+    lea rcx, [rel name_glCompileShader]
+    call glfwGetProcAddress
+    test rax, rax
+    jz func_load_failed
+    mov [rel ptr_glCompileShader], rax
+
+    lea rcx, [rel name_glGetShaderiv]
+    call glfwGetProcAddress
+    test rax, rax
+    jz func_load_failed
+    mov [rel ptr_glGetShaderiv], rax
+
+    lea rcx, [rel name_glCreateProgram]
+    call glfwGetProcAddress
+    test rax, rax
+    jz func_load_failed
+    mov [rel ptr_glCreateProgram], rax
+
+    lea rcx, [rel name_glAttachShader]
+    call glfwGetProcAddress
+    test rax, rax
+    jz func_load_failed
+    mov [rel ptr_glAttachShader], rax
+
+    lea rcx, [rel name_glLinkProgram]
+    call glfwGetProcAddress
+    test rax, rax
+    jz func_load_failed
+    mov [rel ptr_glLinkProgram], rax
+
+    lea rcx, [rel name_glGetProgramiv]
+    call glfwGetProcAddress
+    test rax, rax
+    jz func_load_failed
+    mov [rel ptr_glGetProgramiv], rax
+
+    lea rcx, [rel name_glGenBuffers]
+    call glfwGetProcAddress
+    test rax, rax
+    jz func_load_failed
+    mov [rel ptr_glGenBuffers], rax
+
+    lea rcx, [rel name_glBindBuffer]
+    call glfwGetProcAddress
+    test rax, rax
+    jz func_load_failed
+    mov [rel ptr_glBindBuffer], rax
+
+    lea rcx, [rel name_glBufferData]
+    call glfwGetProcAddress
+    test rax, rax
+    jz func_load_failed
+    mov [rel ptr_glBufferData], rax
+
+    lea rcx, [rel name_glBindVertexArray]
+    call glfwGetProcAddress
+    test rax, rax
+    jz func_load_failed
+    mov [rel ptr_glBindVertexArray], rax
+
+    lea rcx, [rel name_glVertexAttribPointer]
+    call glfwGetProcAddress
+    test rax, rax
+    jz func_load_failed
+    mov [rel ptr_glVertexAttribPointer], rax
+
+    lea rcx, [rel name_glEnableVertexAttribArray]
+    call glfwGetProcAddress
+    test rax, rax
+    jz func_load_failed
+    mov [rel ptr_glEnableVertexAttribArray], rax
+
+    lea rcx, [rel name_glUseProgram]
+    call glfwGetProcAddress
+    test rax, rax
+    jz func_load_failed
+    mov [rel ptr_glUseProgram], rax
+
+    lea rcx, [rel name_glDrawArrays]
+    call glfwGetProcAddress
+    test rax, rax
+    jz func_load_failed
+    mov [rel ptr_glDrawArrays], rax
+
+    lea rcx, [rel name_glGetUniformLocation]
+    call glfwGetProcAddress
+    test rax, rax
+    jz func_load_failed
+    mov [rel ptr_glGetUniformLocation], rax
+
+    lea rcx, [rel name_glUniform1f]
+    call glfwGetProcAddress
+    test rax, rax
+    jz func_load_failed
+    mov [rel ptr_glUniform1f], rax
+
+    lea rcx, [rel name_glUniformMatrix3fv]
+    call glfwGetProcAddress
+    test rax, rax
+    jz func_load_failed
+    mov [rel ptr_glUniformMatrix3fv], rax
+
+    ; 2nd triangle
+    movss xmm0, [angle_value_2]
+    movss [triangle2 + GameObject.angle], xmm0
+
+    movss xmm1, [scale_value_2]
+    movss [triangle2 + GameObject.scale], xmm1
+    
+    movss xmm2, [x_position_2]
+    movss [triangle2 + GameObject.x], xmm2
+    
+    movss xmm3, [y_position_2]
+    movss [triangle2 + GameObject.y], xmm3
+    
+    lea rax, [model_matrix_2]
+    mov [triangle2 + GameObject.matrix], rax
+
+    lea rcx, [triangle2]
+    call .update_object
+
+
+    .check_a_key:
+    ; int glfwGetKey(GLFWwindow *window, int key). Returns 1 if held down
+    mov rcx, [window_ptr]
+    mov edx, GLFW_KEY_A
+    call glfwGetKey
+    cmp eax, 1
+    jne .check_d_key
+
+    movss xmm0, [x_position]
+    subss xmm0, [frame_movement]
+    movss [x_position], xmm0
+
+    movss xmm0, [x_position_2]
+    subss xmm0, [frame_movement]
+    movss [x_position_2], xmm0
+
+; .check_d_key:
+;     mov rcx, [window_ptr]
+;     mov edx, GLFW_KEY_D
+;     call glfwGetKey
+;     cmp eax, 1
+;     jne .check_w_key
+
+;     movss xmm0, [x_position]
+;     addss xmm0, [frame_movement]
+;     movss [x_position], xmm0
+
+;     movss xmm0, [x_position_2]
+;     addss xmm0, [frame_movement]
+;     movss [x_position_2], xmm0
+
+; .check_w_key:
+;     mov rcx, [window_ptr]
+;     mov edx, GLFW_KEY_W
+;     call glfwGetKey
+;     cmp eax, 1
+;     jne .check_s_key
+
+;     movss xmm0, [y_position]
+;     addss xmm0, [frame_movement]
+;     movss [y_position], xmm0
+
+;     movss xmm0, [y_position_2]
+;     addss xmm0, [frame_movement]
+;     movss [y_position_2], xmm0
+
+; .check_s_key:
+;     mov rcx, [window_ptr]
+;     mov edx, GLFW_KEY_S
+;     call glfwGetKey
+;     cmp eax, 1
+;     jne .check_q_key
+
+;     movss xmm0, [y_position]
+;     subss xmm0, [frame_movement]
+;     movss [y_position], xmm0
+
+;     movss xmm0, [y_position_2]
+;     subss xmm0, [frame_movement]
+;     movss [y_position_2], xmm0
+
+.check_q_key:
+    mov rcx, [window_ptr]
+    mov edx, GLFW_KEY_Q
+    call glfwGetKey
+    cmp eax, 1
+    jne .check_e_key 
+
+    movss xmm0, [ship + GameObject.angle]
+    addss xmm0, [frame_rotation]
+    movss [ship + GameObject.angle], xmm9
+
+; .check_e_key:
+;     mov rcx, [window_ptr]
+;     mov edx, GLFW_KEY_E
+;     call glfwGetKey
+;     cmp eax, 1
+;     jne .check_z_key
+
+;     movss xmm0, [angle_value]
+;     subss xmm0, [frame_rotation]
+;     movss [angle_value], xmm0
+
+;     movss xmm0, [angle_value_2]
+;     addss xmm0, [frame_rotation]
+;     movss [angle_value_2], xmm0
+
+; .check_z_key:
+;     mov rcx, [window_ptr]
+;     mov edx, GLFW_KEY_Z
+;     call glfwGetKey
+;     cmp eax, 1
+;     jne .check_x_key
+
+;     movss xmm0, [scale_value]
+;     addss xmm0, [frame_scale]
+;     movss xmm1, [max_scale]
+;     comiss xmm0, xmm1
+;     ja .up_scale_fix
+;     movss [scale_value], xmm0
+;     jmp .check_x_key
+
+; .up_scale_fix:
+;     movss [scale_value], xmm1
+
+; .check_x_key:
+;     mov rcx, [window_ptr]
+;     mov edx, GLFW_KEY_X
+;     call glfwGetKey
+;     cmp eax, 1
+;     jne movement_done
+
+;     movss xmm0, [scale_value]
+;     subss xmm0, [frame_scale]
+;     movss xmm1, [min_scale]
+;     comiss xmm0, xmm1
+;     jb .down_scale_fix
+;     movss [scale_value], xmm0
+;     jmp movement_done
+
+; .down_scale_fix:
+;     movss [scale_value], xmm1
+
+
+; MARK: ship test
+    ; movss xmm0, [angle_value_2]
+    ; movss [ship + GameObject.angle], xmm0
+
+    ; movss xmm1, [scale_value_2]
+    ; movss [ship + GameObject.scale], xmm1
+    
+    ; movss xmm2, [x_position_2]
+    ; movss [ship + GameObject.x], xmm2
+    
+    ; movss xmm3, [y_position_2]
+    ; movss [ship + GameObject.y], xmm3
+    
+    ; lea rax, [model_matrix_2]
+    ; mov [ship + GameObject.matrix], rax

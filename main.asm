@@ -1,3 +1,4 @@
+default rel
 GLFW_CONTEXT_VERSION_MAJOR equ 0x00022002
 GLFW_CONTEXT_VERSION_MINOR equ 0x00022003
 GLFW_OPENGL_PROFILE equ 0x00022008
@@ -41,19 +42,10 @@ section .data
     clear_blue dd 0.8
     clear_alpha dd 1.0
 
-    x_position dd -0.3
-    x_position_2 dd 0.3
-    y_position dd 0
-    y_position_2 dd 0
     move_speed dd 0.243
-
-    angle_value dd 0.0
-    angle_value_2 dd 0.0
     rotation_speed dd 1.5
-
-    scale_value dd 1.0
-    scale_value_2 dd 1.0
     scale_speed dd 0.8
+
     min_scale dd 0.2
     max_scale dd 2.0
     
@@ -66,7 +58,7 @@ section .data
         db "void main()", 10
         db "{", 10
         db "    vec3 position = model * vec3(aPos, 1.0);", 10
-        db "    gl_Position = vec4(position.xy, 0.0, 1.0);", 10
+        db "    gl_Position = vec4(position.x * 0.75, position.y, 0.0, 1.0);", 10
         db "}", 10
         db 0
 
@@ -173,8 +165,6 @@ section .bss
     frame_scale resd 1
 
     model_location resd 1
-    ;model_matrix resd 9
-    ;model_matrix_2 resd 9
 
     sin_value resd 1
     cos_value resd 1
@@ -190,10 +180,11 @@ section .bss
     local_cos resd 1
 
     triangle1 resb GameObject_size
-    triangle2 resb GameObject_size
-    ;align 16
+    
     model_matrix resd 9
     model_matrix_2 resd 9
+
+    ship resb GameObject_size
 
 section .text
     global main
@@ -246,7 +237,7 @@ main:
 
     mov ecx, 800
     mov edx, 600
-    lea r8, [rel window_title]
+    lea r8, [window_title]
     xor r9d, r9d
     mov qword [rsp+32], 0
     call glfwCreateWindow
@@ -254,143 +245,51 @@ main:
     test rax, rax
     jz create_failed
 
-    mov [rel window_ptr], rax ;pointer is stored in rax, so save to window_ptr
+    mov [window_ptr], rax ;pointer is stored in rax, so save to window_ptr
 
-    mov rcx, [rel window_ptr]
+    mov rcx, [window_ptr]
     call glfwMakeContextCurrent ;subsequent opengl calls should operate on this windows context
 
     ; void glfwSwapInterval(int interval)
     mov ecx, 1
     call glfwSwapInterval
 
-    lea rcx, [rel name_glGenVertexArrays]
-    call glfwGetProcAddress ;returned function address stored in rax
-    test rax, rax
-    jz func_load_failed
-    mov [rel ptr_glGenVertexArrays], rax
+    %macro LOAD_GL 1
+        lea rcx, [name_%1]
+        call glfwGetProcAddress
+        test rax, rax
+        jz func_load_failed
+        mov [ptr_%1], rax
+    %endmacro
 
-    ; load all functions, because GLAD was not used
-    lea rcx, [rel name_glCreateShader]
-    call glfwGetProcAddress
-    test rax, rax
-    jz func_load_failed
-    mov [rel ptr_glCreateShader], rax
+    LOAD_GL glGenVertexArrays
+    LOAD_GL glCreateShader
+    LOAD_GL glShaderSource
+    LOAD_GL glCompileShader
+    LOAD_GL glGetShaderiv
+    LOAD_GL glCreateProgram
+    LOAD_GL glAttachShader
+    LOAD_GL glLinkProgram
+    LOAD_GL glGetProgramiv
+    LOAD_GL glGenBuffers
+    LOAD_GL glBindBuffer
+    LOAD_GL glBufferData
+    LOAD_GL glBindVertexArray
+    LOAD_GL glVertexAttribPointer
+    LOAD_GL glEnableVertexAttribArray
+    LOAD_GL glUseProgram
+    LOAD_GL glDrawArrays
+    LOAD_GL glGetUniformLocation
+    LOAD_GL glUniform1f
+    LOAD_GL glUniformMatrix3fv
 
-    lea rcx, [rel name_glShaderSource]
-    call glfwGetProcAddress
-    test rax, rax
-    jz func_load_failed
-    mov [rel ptr_glShaderSource], rax
-
-    lea rcx, [rel name_glCompileShader]
-    call glfwGetProcAddress
-    test rax, rax
-    jz func_load_failed
-    mov [rel ptr_glCompileShader], rax
-
-    lea rcx, [rel name_glGetShaderiv]
-    call glfwGetProcAddress
-    test rax, rax
-    jz func_load_failed
-    mov [rel ptr_glGetShaderiv], rax
-
-    lea rcx, [rel name_glCreateProgram]
-    call glfwGetProcAddress
-    test rax, rax
-    jz func_load_failed
-    mov [rel ptr_glCreateProgram], rax
-
-    lea rcx, [rel name_glAttachShader]
-    call glfwGetProcAddress
-    test rax, rax
-    jz func_load_failed
-    mov [rel ptr_glAttachShader], rax
-
-    lea rcx, [rel name_glLinkProgram]
-    call glfwGetProcAddress
-    test rax, rax
-    jz func_load_failed
-    mov [rel ptr_glLinkProgram], rax
-
-    lea rcx, [rel name_glGetProgramiv]
-    call glfwGetProcAddress
-    test rax, rax
-    jz func_load_failed
-    mov [rel ptr_glGetProgramiv], rax
-
-    lea rcx, [rel name_glGenBuffers]
-    call glfwGetProcAddress
-    test rax, rax
-    jz func_load_failed
-    mov [rel ptr_glGenBuffers], rax
-
-    lea rcx, [rel name_glBindBuffer]
-    call glfwGetProcAddress
-    test rax, rax
-    jz func_load_failed
-    mov [rel ptr_glBindBuffer], rax
-
-    lea rcx, [rel name_glBufferData]
-    call glfwGetProcAddress
-    test rax, rax
-    jz func_load_failed
-    mov [rel ptr_glBufferData], rax
-
-    lea rcx, [rel name_glBindVertexArray]
-    call glfwGetProcAddress
-    test rax, rax
-    jz func_load_failed
-    mov [rel ptr_glBindVertexArray], rax
-
-    lea rcx, [rel name_glVertexAttribPointer]
-    call glfwGetProcAddress
-    test rax, rax
-    jz func_load_failed
-    mov [rel ptr_glVertexAttribPointer], rax
-
-    lea rcx, [rel name_glEnableVertexAttribArray]
-    call glfwGetProcAddress
-    test rax, rax
-    jz func_load_failed
-    mov [rel ptr_glEnableVertexAttribArray], rax
-
-    lea rcx, [rel name_glUseProgram]
-    call glfwGetProcAddress
-    test rax, rax
-    jz func_load_failed
-    mov [rel ptr_glUseProgram], rax
-
-    lea rcx, [rel name_glDrawArrays]
-    call glfwGetProcAddress
-    test rax, rax
-    jz func_load_failed
-    mov [rel ptr_glDrawArrays], rax
-
-    lea rcx, [rel name_glGetUniformLocation]
-    call glfwGetProcAddress
-    test rax, rax
-    jz func_load_failed
-    mov [rel ptr_glGetUniformLocation], rax
-
-    lea rcx, [rel name_glUniform1f]
-    call glfwGetProcAddress
-    test rax, rax
-    jz func_load_failed
-    mov [rel ptr_glUniform1f], rax
-
-    lea rcx, [rel name_glUniformMatrix3fv]
-    call glfwGetProcAddress
-    test rax, rax
-    jz func_load_failed
-    mov [rel ptr_glUniformMatrix3fv], rax
-
-    lea rcx, [rel msg_func_ok]
+    lea rcx, [msg_func_ok]
     call printf
 
     jmp func_load_done
 
 func_load_failed:
-    lea rcx, [rel msg_func_fail]
+    lea rcx, [msg_func_fail]
     call printf
 
     mov eax, 1
@@ -398,162 +297,147 @@ func_load_failed:
 
 func_load_done:
     ; void glClearColor(GLfloat red, GLfloat green, GLfloat blue, GLfloat alpha)
-    movss xmm0, [rel clear_red]
-    movss xmm1, [rel clear_green]
-    movss xmm2, [rel clear_blue]
-    movss xmm3, [rel clear_alpha]
+    movss xmm0, [clear_red]
+    movss xmm1, [clear_green]
+    movss xmm2, [clear_blue]
+    movss xmm3, [clear_alpha]
     call glClearColor ;sets the colour when the colour buffers are cleared
 
     ; GLuint glCreateShader(GLenum shaderType)
     mov ecx, GL_VERTEX_SHADER
-    call [rel ptr_glCreateShader]
+    call [ptr_glCreateShader]
 
     test eax, eax
     jz shader_failed
 
-    mov [rel vertex_shader], eax
+    mov [vertex_shader], eax
 
-    lea rax, [rel vertex_shader_src]
-    mov [rel vertex_source_ptr], rax
+    lea rax, [vertex_shader_src]
+    mov [vertex_source_ptr], rax
 
     ; void glShaderSource(GLuint shader, GLsizei count, const GLchar **string, constGLint *length)
-    mov ecx, [rel vertex_shader]
+    mov ecx, [vertex_shader]
     mov edx, 1
-    lea r8, [rel vertex_source_ptr]
+    lea r8, [vertex_source_ptr]
     xor r9d, r9d
-    call [rel ptr_glShaderSource]
+    call [ptr_glShaderSource]
 
     ; void glCompileShader(GLuint shader)
-    mov ecx, [rel vertex_shader]
-    call [rel ptr_glCompileShader]
+    mov ecx, [vertex_shader]
+    call [ptr_glCompileShader]
 
     ; void glGetShaderiv(GLuint shader, GLenum pname, GLint *params)
-    mov ecx, [rel vertex_shader]
+    mov ecx, [vertex_shader]
     mov edx, GL_COMPILE_STATUS
-    lea r8, [rel shader_status]
-    call [rel ptr_glGetShaderiv]
+    lea r8, [shader_status]
+    call [ptr_glGetShaderiv]
 
-    cmp dword [rel shader_status], 0
+    cmp dword [shader_status], 0
     je shader_failed
 
     ;====================================================================================
     ; Create fragment shader
     mov ecx, GL_FRAGMENT_SHADER
-    call [rel ptr_glCreateShader]
+    call [ptr_glCreateShader]
 
     test eax, eax
     jz shader_failed
 
-    mov [rel fragment_shader], eax
+    mov [fragment_shader], eax
 
-    lea rax, [rel fragment_shader_src]
-    mov [rel fragment_source_ptr], rax
+    lea rax, [fragment_shader_src]
+    mov [fragment_source_ptr], rax
 
     ;gl shader src (shader, 1, &source_ptr, null)
-    mov ecx, [rel fragment_shader]
+    mov ecx, [fragment_shader]
     mov edx, 1
-    lea r8, [rel fragment_source_ptr]
+    lea r8, [fragment_source_ptr]
     xor r9d, r9d
-    call [rel ptr_glShaderSource]
+    call [ptr_glShaderSource]
 
     ;compile shader
 
-    mov ecx, [rel fragment_shader]
-    call [rel ptr_glCompileShader]
+    mov ecx, [fragment_shader]
+    call [ptr_glCompileShader]
 
     ;get shader iv(shader, gl_compile_status, &status)
-    mov ecx, [rel fragment_shader]
+    mov ecx, [fragment_shader]
     mov edx, GL_COMPILE_STATUS
-    lea r8, [rel shader_status]
-    call [rel ptr_glGetShaderiv]
+    lea r8, [shader_status]
+    call [ptr_glGetShaderiv]
 
-    cmp dword [rel shader_status], 0
+    cmp dword [shader_status], 0
     je shader_failed
 
-    lea rcx, [rel msg_shader_ok]
+    lea rcx, [msg_shader_ok]
     call printf
     jmp shader_check_done
 
 shader_failed:
-    lea rcx, [rel msg_shader_fail]
+    lea rcx, [msg_shader_fail]
     call printf
 
 shader_check_done:
 
     ; GLuint glCreateProgram(void)
-    call [rel ptr_glCreateProgram]
+    call [ptr_glCreateProgram]
 
     test eax, eax 
     jz .createProgramFail 
-    mov [rel program], eax
+    mov [program], eax
 
     ; Vertex shader
     ; glAttachShader(program, vshader)
-    mov ecx, [rel program]
-    mov edx, [rel vertex_shader]
-    call [rel ptr_glAttachShader]
-
-    ; void glLinkProgram(GLuint program);
-    mov ecx, [rel program]
-    call [rel ptr_glLinkProgram]
-
-    ; void glGetProgramiv(GLuint program, GLenum pname, GLint *params)
-    mov ecx, [rel program]
-    mov rdx, GL_LINK_STATUS
-    lea r8, [rel program_status]
-    call [rel ptr_glGetProgramiv]
-
-    lea rcx, [rel program_status_id]
-    mov rdx, [rel program_status]
-    call printf
+    mov ecx, [program]
+    mov edx, [vertex_shader]
+    call [ptr_glAttachShader]
 
     ; Fragment shader
-    ; glAttachShader(program, vshader)
-    mov ecx, [rel program]
-    mov edx, [rel fragment_shader]
-    call [rel ptr_glAttachShader]
+    mov ecx, [program]
+    mov edx, [fragment_shader]
+    call [ptr_glAttachShader]
 
     ; void glLinkProgram(GLuint program);
-    mov ecx, [rel program]
-    call [rel ptr_glLinkProgram]
+    mov ecx, [program]
+    call [ptr_glLinkProgram]
 
     ; void glGetProgramiv(GLuint program, GLenum pname, GLint *params)
-    mov ecx, [rel program]
+    mov ecx, [program]
     mov rdx, GL_LINK_STATUS
-    lea r8, [rel program_status]
-    call [rel ptr_glGetProgramiv]
+    lea r8, [program_status]
+    call [ptr_glGetProgramiv]
 
-    lea rcx, [rel program_status_id]
-    mov rdx, [rel program_status] ; 1 shows that its success
+    lea rcx, [program_status_id]
+    mov rdx, [program_status] ; 1 shows that its success
     call printf
 
     ;================================================================================
 
     ; void glGenBuffers(GLsizei n, GLuint *buffers)
     mov ecx, 1 ; Generate one buffer
-    lea rdx, [rel vbo] ; vbo where we store the buffer
-    call [rel ptr_glGenBuffers]
+    lea rdx, [vbo] ; vbo where we store the buffer
+    call [ptr_glGenBuffers]
 
     ; void glBindBuffer(GLenum target, GLuint buffer)
     mov ecx, GL_ARRAY_BUFFER
-    mov rdx, [rel vbo]
-    call [rel ptr_glBindBuffer]
+    mov edx, [vbo]
+    call [ptr_glBindBuffer]
     
     ; void glBufferData(GLenum target, GLsizeiptr size, const void *data, GLenum usage)
     mov ecx, GL_ARRAY_BUFFER
     mov rdx, 24 ; triangle 6 floats, each float 4 bytes.
-    lea r8, [rel vertices]
+    lea r8, [vertices]
     mov r9d, GL_STATIC_DRAW
-    call [rel ptr_glBufferData]
+    call [ptr_glBufferData]
 
     ; void glGenVertexArrays(GLsizei n, GLuint *arrays)
     mov ecx, 1
-    lea rdx, [rel vao]
-    call [rel ptr_glGenVertexArrays]
+    lea rdx, [vao]
+    call [ptr_glGenVertexArrays]
 
     ; void glBindVertexArray(GLuint array)
-    mov rcx, [rel vao]
-    call [rel ptr_glBindVertexArray]
+    mov ecx, [vao]
+    call [ptr_glBindVertexArray]
 
     ; void glVertexAttribPointer(GLuint index, GLint size, GLenum type, GLboolean normalized, GLsizei stride, const void *pointer)
     sub rsp, 16
@@ -565,160 +449,35 @@ shader_check_done:
     mov qword [rsp+32], 8 ; 8 bytes per vertex
     mov qword [rsp+40], 0
 
-    call [rel ptr_glVertexAttribPointer]
+    call [ptr_glVertexAttribPointer]
 
     add rsp, 16
 
     ; void glEnableVertexAttribArray(GLuint index) index is 0 for now
     xor ecx, ecx
-    call [rel ptr_glEnableVertexAttribArray]
+    call [ptr_glEnableVertexAttribArray]
 
     ; double glfwGetTime(void)
     call glfwGetTime
-    movsd [rel previous_time], xmm0
+    movsd [previous_time], xmm0
 
-    ; MARK: INIT: GameObject
-    lea rax, [rel model_matrix]
-    mov [rel triangle1 + GameObject.matrix], rax
+    ; MARK: INIT: GameObject ship
+    lea rax, [model_matrix]
+    mov [ship + GameObject.matrix], rax
 
-    lea rax, [rel model_matrix_2]
-    mov [rel triangle2 + GameObject.matrix], rax
+    movss xmm0, [one]
+    movss [ship + GameObject.scale], xmm0
 
     jmp loop
 
 .createProgramFail:
-    lea rcx, [rel msg_create_program_fail]
+    lea rcx, [msg_create_program_fail]
     call printf
 
     mov eax, 1
     jmp exit
 
-loop:
-    mov rcx, [rel window_ptr]
-    call glfwWindowShouldClose
-    test eax, eax
-    jnz cleanup
-
-    mov ecx, GL_COLOR_BUFFER_BIT
-    call glClear ;paints the window GL_COLOR_BUFFER_BIT, clears the colour buffer with what was selected
-
-    ; void glUseProgram(GLuint program)
-    mov ecx, [rel program]
-    call [rel ptr_glUseProgram]
-
-    ; bind the VAO every frame
-    mov rcx, [rel vao]
-    call [rel ptr_glBindVertexArray]
-
-    ; GLint glGetUniformLocation(GLuint program, const GLchar *name) Returns: 0 
-    ; searches for name, returns location of name, a uniform variable defined in the GLSL shader
-    mov ecx, [rel program]
-    lea rdx, [rel uniform_model_name]
-    call [rel ptr_glGetUniformLocation]
-    mov [rel model_location], eax
-
-    call glfwGetTime
-
-    ; Calculate time difference
-    ; for W, A, S, D:
-    movsd xmm1, xmm0
-    subsd xmm1, [rel previous_time]
-    movsd [rel delta_time], xmm1
-    movsd [rel previous_time], xmm0
-    cvtsd2ss xmm0, [rel delta_time]
-    mulss xmm0, [rel move_speed]
-    movss [rel frame_movement], xmm0
-
-    ; for Q, E:
-    cvtsd2ss xmm0, [rel delta_time] ; Is this needed?
-    mulss xmm0, [rel rotation_speed]
-    movss [rel frame_rotation], xmm0
-
-    ; for Z, X:
-    cvtsd2ss xmm0, [rel delta_time]
-    mulss xmm0, [rel scale_speed]
-    movss [rel frame_scale], xmm0
-
-    ; lea rcx, [rel print_float]
-    ; movsd xmm1, [rel frame_movement]
-    ; movq rdx, xmm1
-    ; call printf
-
-    ; generate_model_matrix(angle, scale, x, y, matrix_address) 
-    ; matrix.asm
-    ; generate model matrix TEST FUNCTION
-    ; MARK: CONTINUE HERE
-    ; movss xmm0, [rel angle_value]
-    ; movss xmm1, [rel scale_value]
-    ; movss xmm2, [rel x_position]
-    ; movss xmm3, [rel y_position]
-
-    ; lea rax, [rel model_matrix]
-    ; mov [rsp+32], rax
-
-    ; call generate_model_matrix
-
-    ; ; void glUniformMatrix3fv(GLint location, GLsizei count, GLboolean transpose, const GLfloat *value)
-    ; mov ecx, [rel model_location]
-    ; mov edx, 1
-    ; xor r8d, r8d
-    ; lea r9, [rel model_matrix]
-    ; call [rel ptr_glUniformMatrix3fv]
-
-    ; ; void glDrawArrays(GLenum mode, GLint first, GLsizei count)
-    ; mov ecx, GL_TRIANGLES
-    ; xor edx, edx ; start at vertex index 0
-    ; mov r8d, 3 ; process 3 vertices
-    ; call [rel ptr_glDrawArrays]
-
-    ; 2nd triangle
-    movss xmm0, [rel angle_value_2]
-    movss [rel triangle2 + GameObject.angle], xmm0
-
-    movss xmm1, [rel scale_value_2]
-    movss [rel triangle2 + GameObject.scale], xmm1
-    
-    movss xmm2, [rel x_position_2]
-    movss [rel triangle2 + GameObject.x], xmm2
-    
-    movss xmm3, [rel y_position_2]
-    movss [rel triangle2 + GameObject.y], xmm3
-    
-    lea rax, [rel model_matrix_2]
-    mov [rel triangle2 + GameObject.matrix], rax
-
-    lea rcx, [rel triangle2]
-    call .update_object
-
-    ; mov ecx, [rel model_location]
-    ; mov edx, 1
-    ; xor r8d, r8d
-    ; lea r9, [rel model_matrix_2]
-    ; call [rel ptr_glUniformMatrix3fv]
-
-    ; mov ecx, GL_TRIANGLES
-    ; xor edx, edx 
-    ; mov r8d, 3 
-    ; call [rel ptr_glDrawArrays]
-
-
-    ; MARK: struc test 
-    ; INITIAILISE at top of the script later?
-    ; movss xmm0, [rel one]
-    ; movss [rel triangle1 + GameObject.scale], xmm0
-
-    ; movss xmm0, [rel half]
-    ; movss [rel triangle2 + GameObject.scale], xmm1
-
-    ; lea rax, [rel model_matrix]
-    ; mov [rel triangle1 + GameObject.matrix], rax
-
-    ; lea rax, [rel model_matrix_2]
-    ; mov [rel triangle2 + GameObject.matrix], rax
-
-    jmp .check_a_key
-
-.update_object:
+update_object:
     sub rsp, 56 ;?
 
     mov [rsp+40], rcx
@@ -732,168 +491,120 @@ loop:
     mov [rsp+32], rax
 
     call generate_model_matrix
-    call .draw_object
+    mov rcx, [rsp+40]
+    call draw_object
 
     add rsp, 56
     ret
 
-.draw_object:
+draw_object:
     sub rsp, 40
 
     ; void glUniformMatrix3fv(GLint location, GLsizei count, GLboolean transpose, const GLfloat *value)
     mov rax, rcx ; rcx MUST contain GameObject*
-    mov ecx, [rel model_location]
+    mov ecx, [model_location]
     mov edx, 1
     xor r8d, r8d
     mov r9, [rax + GameObject.matrix]
-    call [rel ptr_glUniformMatrix3fv]
+    call [ptr_glUniformMatrix3fv]
 
     ; void glDrawArrays(GLenum mode, GLint first, GLsizei count)
     mov ecx, GL_TRIANGLES
     xor edx, edx 
     mov r8d, 3 
-    call [rel ptr_glDrawArrays]
+    call [ptr_glDrawArrays]
 
     add rsp, 40
     ret
 
-.check_a_key:
-    ; int glfwGetKey(GLFWwindow *window, int key). Returns 1 if held down
-    mov rcx, [rel window_ptr]
-    mov edx, GLFW_KEY_A
-    call glfwGetKey
-    cmp eax, 1
-    jne .check_d_key
+loop:
+    mov rcx, [window_ptr]
+    call glfwWindowShouldClose
+    test eax, eax
+    jnz cleanup
 
-    movss xmm0, [rel x_position]
-    subss xmm0, [rel frame_movement]
-    movss [rel x_position], xmm0
+    call glfwGetTime
 
-    movss xmm0, [rel x_position_2]
-    subss xmm0, [rel frame_movement]
-    movss [rel x_position_2], xmm0
+    ; Calculate time difference
+    ; for W, A, S, D:
+    movsd xmm1, xmm0
+    subsd xmm1, [previous_time]
+    movsd [delta_time], xmm1
+    movsd [previous_time], xmm0
+    cvtsd2ss xmm0, [delta_time]
+    mulss xmm0, [move_speed]
+    movss [frame_movement], xmm0
 
-.check_d_key:
-    mov rcx, [rel window_ptr]
-    mov edx, GLFW_KEY_D
-    call glfwGetKey
-    cmp eax, 1
-    jne .check_w_key
+    ; for Q, E:
+    cvtsd2ss xmm0, [delta_time] ; Is this needed?
+    mulss xmm0, [rotation_speed]
+    movss [frame_rotation], xmm0
 
-    movss xmm0, [rel x_position]
-    addss xmm0, [rel frame_movement]
-    movss [rel x_position], xmm0
+    ; for Z, X:
+    cvtsd2ss xmm0, [delta_time]
+    mulss xmm0, [scale_speed]
+    movss [frame_scale], xmm0
 
-    movss xmm0, [rel x_position_2]
-    addss xmm0, [rel frame_movement]
-    movss [rel x_position_2], xmm0
-
-.check_w_key:
-    mov rcx, [rel window_ptr]
-    mov edx, GLFW_KEY_W
-    call glfwGetKey
-    cmp eax, 1
-    jne .check_s_key
-
-    movss xmm0, [rel y_position]
-    addss xmm0, [rel frame_movement]
-    movss [rel y_position], xmm0
-
-    movss xmm0, [rel y_position_2]
-    addss xmm0, [rel frame_movement]
-    movss [rel y_position_2], xmm0
-
-.check_s_key:
-    mov rcx, [rel window_ptr]
-    mov edx, GLFW_KEY_S
-    call glfwGetKey
-    cmp eax, 1
-    jne .check_q_key
-
-    movss xmm0, [rel y_position]
-    subss xmm0, [rel frame_movement]
-    movss [rel y_position], xmm0
-
-    movss xmm0, [rel y_position_2]
-    subss xmm0, [rel frame_movement]
-    movss [rel y_position_2], xmm0
+    jmp .check_q_key
 
 .check_q_key:
-    mov rcx, [rel window_ptr]
+    ; int glfwGetKey(GLFWwindow *window, int key). Returns 1 if held down
+    mov rcx, [window_ptr]
     mov edx, GLFW_KEY_Q
     call glfwGetKey
     cmp eax, 1
     jne .check_e_key 
 
-    ; Rotate somehow
-    movss xmm0, [rel angle_value]
-    addss xmm0, [rel frame_rotation]
-    movss [rel angle_value], xmm0
+    movss xmm0, [ship + GameObject.angle]
+    addss xmm0, [frame_rotation]
+    movss [ship + GameObject.angle], xmm0
 
-    movss xmm0, [rel angle_value_2]
-    subss xmm0, [rel frame_rotation]
-    movss [rel angle_value_2], xmm0
+    jmp .check_e_key
 
-.check_e_key:
-    mov rcx, [rel window_ptr]
+ .check_e_key:
+    mov rcx, [window_ptr]
     mov edx, GLFW_KEY_E
-    call glfwGetKey
-    cmp eax, 1
-    jne .check_z_key
-
-    movss xmm0, [rel angle_value]
-    subss xmm0, [rel frame_rotation]
-    movss [rel angle_value], xmm0
-
-    movss xmm0, [rel angle_value_2]
-    addss xmm0, [rel frame_rotation]
-    movss [rel angle_value_2], xmm0
-
-.check_z_key:
-    mov rcx, [rel window_ptr]
-    mov edx, GLFW_KEY_Z
-    call glfwGetKey
-    cmp eax, 1
-    jne .check_x_key
-
-    movss xmm0, [rel scale_value]
-    addss xmm0, [rel frame_scale]
-    movss xmm1, [rel max_scale]
-    comiss xmm0, xmm1
-    ja .up_scale_fix
-    movss [rel scale_value], xmm0
-    jmp .check_x_key
-
-.up_scale_fix:
-    movss [rel scale_value], xmm1
-
-.check_x_key:
-    mov rcx, [rel window_ptr]
-    mov edx, GLFW_KEY_X
     call glfwGetKey
     cmp eax, 1
     jne movement_done
 
-    movss xmm0, [rel scale_value]
-    subss xmm0, [rel frame_scale]
-    movss xmm1, [rel min_scale]
-    comiss xmm0, xmm1
-    jb .down_scale_fix
-    movss [rel scale_value], xmm0
+    movss xmm0, [ship + GameObject.angle]
+    subss xmm0, [frame_rotation]
+    movss [ship + GameObject.angle], xmm0
+
     jmp movement_done
 
-.down_scale_fix:
-    movss [rel scale_value], xmm1
-
 movement_done:
-    mov rcx, [rel window_ptr]
-    call glfwSwapBuffers ;swaps back and front buffers to make the new frame visible
 
+    ; void glClear(GLbitfield mask)
+    mov ecx, GL_COLOR_BUFFER_BIT
+    call glClear ;paints the window GL_COLOR_BUFFER_BIT, clears the colour buffer with what was selected
+
+    ; void glUseProgram(GLuint program)
+    mov ecx, [program]
+    call [ptr_glUseProgram]
+
+    ; bind the VAO every frame
+    mov rcx, [vao]
+    call [ptr_glBindVertexArray]
+
+    ; GLint glGetUniformLocation(GLuint program, const GLchar *name) Returns: 0 
+    ; searches for name, returns location of name, a uniform variable defined in the GLSL shader
+    mov ecx, [program]
+    lea rdx, [uniform_model_name]
+    call [ptr_glGetUniformLocation]
+    mov [model_location], eax
+
+    lea rcx, [ship]
+    call update_object
+
+    mov rcx, [window_ptr]
+    call glfwSwapBuffers ;swaps back and front buffers to make the new frame visible
     call glfwPollEvents
     jmp loop
 
 cleanup:
-    mov rcx, [rel window_ptr]
+    mov rcx, [window_ptr]
     call glfwDestroyWindow
 
     call glfwTerminate
@@ -903,22 +614,22 @@ cleanup:
 
 create_failed:
     ;debugging
-    lea rcx, [rel error_description]
+    lea rcx, [error_description]
     call glfwGetError ;eax is error code, save in edx
 
     mov edx, eax
-    mov r8, [rel error_description]
+    mov r8, [error_description]
     test r8, r8
     jnz .have_description
 
-    lea r8, [rel no_error_msg]
+    lea r8, [no_error_msg]
 
     call glfwTerminate
     mov eax, 1
     jmp exit
 
 .have_description:
-    lea rcx, [rel error_format]
+    lea rcx, [error_format]
     call printf
 
     call glfwTerminate
